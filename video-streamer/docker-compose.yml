@@ -1,0 +1,41 @@
+# 独立 compose：把 /root/video-streamer/videos 下的视频循环推成 RTSP，
+# 推到后端 compose 项目里的 mediamtx 服务（默认 :9000 端口）。
+#
+# 前置条件：
+#   1. 后端 compose 已运行（docker ps 能看到 backend-mediamtx-1）
+#   2. 后端 compose 项目名必须是 "backend"（默认就是），否则：
+#        docker compose -p my_project -f /root/backend/docker-compose.yml up -d
+#      并相应修改这里的 network name。
+#
+# 启动：
+#   docker compose -f /root/video-streamer/docker-compose.yml up -d --build
+#
+# 查看推流日志：
+#   docker compose -f /root/video-streamer/docker-compose.yml logs -f
+
+services:
+  rtsp-streamer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: video-streamer:latest
+    container_name: video-rtsp-streamer
+    restart: unless-stopped
+    environment:
+      # 关键：容器名解析走 docker 内部 DNS，零 NAT 零带宽损失
+      MEDIAMTX_HOST: backend-mediamtx-1
+      MEDIAMTX_PORT: "9000"
+      RTSP_PATH_PREFIX: ""
+      TRANSPORT: tcp                # 必须与 mediamtx.yml 的 rtspTransports 一致
+      REENCODE: "no"                # yes 表示重编码，no 表示 -c copy 零 CPU
+    volumes:
+      # 把视频源挂进容器，只读
+      - ./videos:/videos:ro
+    networks:
+      - backend_default             # join 后端 compose 的默认网络
+    # 容器本身不需要暴露端口——只在内部推流到 mediamtx
+
+networks:
+  backend_default:
+    external: true                  # 引用后端 compose 创建的网络
+    name: backend_default

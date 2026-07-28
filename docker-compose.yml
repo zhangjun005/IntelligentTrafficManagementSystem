@@ -1,0 +1,132 @@
+version: '3.8'
+
+services:
+  # ===========================================
+  # Database Services
+  # ===========================================
+  postgres:
+    image: postgres:15
+    container_name: itsm-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-itsm}
+      POSTGRES_USER: ${POSTGRES_USER:-itsm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-itsm123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-itsm}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - itsm-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: itsm-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - itsm-network
+
+  # ===========================================
+  # Backend Services
+  # ===========================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: itsm-backend
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-itsm}:${POSTGRES_PASSWORD:-itsm123}@postgres:5432/${POSTGRES_DB:-itsm}
+      - REDIS_URL=redis://redis:6379/0
+      - API_V1_PREFIX=/api/v1
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.sophnet.com/v1}
+      - LLM_MODEL=${LLM_MODEL:-Qwen3.5-27B}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - itsm-network
+
+  device-simulator:
+    build:
+      context: ./backend/device-simulator
+      dockerfile: Dockerfile
+    container_name: itsm-device-simulator
+    environment:
+      - API_BASE_URL=http://backend:8000/api/v1
+    depends_on:
+      - backend
+    networks:
+      - itsm-network
+
+  # ===========================================
+  # Media Services
+  # ===========================================
+  mediamtx:
+    image: aler9/mediamtx:latest
+    container_name: itsm-mediamtx
+    ports:
+      - "1935:1935"   # RTMP
+      - "8889:8889"   # WebRTC
+      - "8890:8888"   # HLS
+      - "9997:9997"   # RTSP
+    volumes:
+      - ./backend/mediamtx.yml:/config/mediamtx.yml:ro
+    networks:
+      - itsm-network
+
+  rtsp-proxy:
+    build:
+      context: ./backend/rtsp-proxy
+      dockerfile: Dockerfile
+    container_name: itsm-rtsp-proxy
+    ports:
+      - "9999:9999"
+    depends_on:
+      - mediamtx
+    networks:
+      - itsm-network
+
+  # ===========================================
+  # Frontend
+  # ===========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: itsm-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - itsm-network
+
+# ===========================================
+# Networks & Volumes
+# ===========================================
+networks:
+  itsm-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

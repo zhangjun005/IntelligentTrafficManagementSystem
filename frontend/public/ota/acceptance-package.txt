@@ -1,0 +1,3 @@
+TrafficSystem OTA acceptance package
+version=2026.07.14-test1
+mode=verified-stage-only

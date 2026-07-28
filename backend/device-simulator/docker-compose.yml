@@ -1,0 +1,34 @@
+services:
+  device-simulator:
+    build: .
+    container_name: traffic-device-simulator
+    environment:
+      SERVER_URL: ${SERVER_URL:-http://host.docker.internal:8000}
+      API_BASE: ${API_BASE:-/api/v1}
+      DEVICE_ID: ${DEVICE_ID:-SIM_DEVICE_001}
+      DEVICE_NAME: ${DEVICE_NAME:-SC171}
+      DEVICE_TYPE: ${DEVICE_TYPE:-hybrid}
+      FIRMWARE_VERSION: ${FIRMWARE_VERSION:-sim-v1.0.0}
+      HEARTBEAT_INTERVAL: ${HEARTBEAT_INTERVAL:-30}
+      COMMAND_POLL_INTERVAL: ${COMMAND_POLL_INTERVAL:-3}
+      PROJECT_ROOT: ${PROJECT_ROOT:-/workspace/project}
+      AUTO_CREATE_SAMPLE_TREE: ${AUTO_CREATE_SAMPLE_TREE:-true}
+      ENABLE_FLOW_REPORTING: ${ENABLE_FLOW_REPORTING:-true}
+      FLOW_REPORT_INTERVAL: ${FLOW_REPORT_INTERVAL:-15}
+      MANAGED_INTERSECTIONS: ${MANAGED_INTERSECTIONS:-I1782041018767}
+      ENABLE_PLATE_REPORTING: ${ENABLE_PLATE_REPORTING:-true}
+      PLATE_REPORT_INTERVAL: ${PLATE_REPORT_INTERVAL:-30}
+      PLATE_LIMIT: ${PLATE_LIMIT:-8}
+      PLATE_INCLUDE_IMAGES: ${PLATE_INCLUDE_IMAGES:-true}
+      PLATE_IMAGE_PROBABILITY: ${PLATE_IMAGE_PROBABILITY:-0.8}
+      PLATE_IMAGE_MIN_BYTES: ${PLATE_IMAGE_MIN_BYTES:-300}
+      REPLAY_MODE: ${REPLAY_MODE:-false}
+      REPLAY_FILE: ${REPLAY_FILE:-/app/replay.jsonl}
+      REPLAY_LOOP: ${REPLAY_LOOP:-true}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./simulator.py:/app/simulator.py:ro
+      - ./replay.jsonl:/app/replay.jsonl:ro
+      - ./sample-project:${PROJECT_ROOT:-/workspace/project}:ro
+    restart: unless-stopped

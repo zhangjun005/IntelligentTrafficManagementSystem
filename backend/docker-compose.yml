@@ -1,0 +1,96 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - TZ=Asia/Shanghai
+      - DATABASE_URL=postgresql+asyncpg://traffic_user:traffic_pass@db:5432/traffic_db
+      - REDIS_URL=redis://redis:6379
+      - POSTGRES_SERVER=db
+      - REDIS_HOST=redis
+      - DEVICE_COMMUNICATION_MODE=http
+      - MEDIAMTX_WEBRTC_BASE_URL=/webrtc
+      - MEDIAMTX_HLS_BASE_URL=/live-hls
+      - MEDIAMTX_RTSP_BASE_URL=rtsp://mediamtx:9000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      mediamtx:
+        condition: service_started
+    volumes:
+      - ./videos:/app/videos
+      - ./uploads:/app/uploads
+      - ./static_videos:/app/static_videos
+      - ./app:/app/app
+      - ./.env:/app/.env
+      # HLS 流持久化存储 - 使用 named volume 确保容器重启后数据不丢失
+      - hls_data:/tmp/hls_streams
+    # command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    # 2026-07-22: 修复 uvicorn 单进程 segfault 引起整 API 挂的问题
+    # 1) uvicorn --workers 2 试过，但 docker PID 1 不 reap zombie，会累积内存 -> 改回 1 worker
+    # 2) healthcheck 收紧到 10s + 5s timeout，segfault 后 dockerd 会在 ~15s 内拉起新容器
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    mem_limit: 1536m
+    mem_reservation: 512m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    ports:
+      - "9000:9000"
+      - "8889:8889/tcp"
+      - "8189:8189/udp"
+      - "8890:8890"
+      - "9997:9997"
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+    command: /mediamtx.yml
+    restart: unless-stopped
+
+  db:
+    image: postgres:14
+    environment:
+      - POSTGRES_DB=traffic_db
+      - POSTGRES_USER=traffic_user
+      - POSTGRES_PASSWORD=traffic_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U traffic_user -d traffic_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # emqx 服务已废弃 (2026-07-20): MQTT 链路不再使用，设备通信改用 HTTP 轮询
+  # 完整配置见 docker-compose.yml.old 备份或 docs/MQTT_CLEANUP_PLAN_20260720.md
+
+volumes:
+  postgres_data:
+  redis_data:
+  # HLS 流持久化存储卷
+  hls_data:

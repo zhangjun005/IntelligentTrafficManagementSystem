@@ -1,0 +1,38 @@
+logLevel: info
+
+rtsp: yes
+rtspAddress: :9000
+rtspTransports: [tcp]
+
+hls: yes
+hlsAddress: :8890
+hlsAlwaysRemux: yes
+hlsVariant: mpegts
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsAllowOrigins:
+  - '*'
+hlsCDNSecret: local-dev-hls
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcIPsFromInterfaces: no
+webrtcAllowOrigins:
+  - '*'
+webrtcAdditionalHosts:
+  - 10.0.0.17
+  - 115.159.100.40
+webrtcICEServers2:
+  - url: stun:stun.l.google.com:19302
+
+api: yes
+apiAddress: :9997
+
+playback: no
+
+paths:
+  all:
+    source: publisher
+    sourceOnDemand: no

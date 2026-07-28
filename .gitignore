@@ -1,0 +1,118 @@
+# ===========================================
+# Python
+# ===========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+*.manifest
+*.spec
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+.env
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+
+# ===========================================
+# Node.js / Frontend
+# ===========================================
+node_modules/
+.npm
+.yarn
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Build output
+dist/
+dist-ssr/
+*.local
+.DS_Store
+
+# Editor directories
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ===========================================
+# Databases & Logs
+# ===========================================
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+*.pid
+
+# Environment files (keep .env.example)
+.env
+.env.local
+.env.*.local
+
+# ===========================================
+# Docker
+# ===========================================
+.dockerignore
+
+# Volumes
+data/
+postgres_data/
+redis_data/
+
+# ===========================================
+# Media & Cache
+# ===========================================
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.flv
+*.ts
+/hls/
+/streams/
+uploads/
+static_videos/
+
+# MediaMTX HLS output
+*.m3u8
+*.ts
+
+# Cache
+.cache/
+*.cache
+
+# ===========================================
+# OS
+# ===========================================
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
