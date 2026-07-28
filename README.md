@@ -1,8 +1,14 @@
 # IntelligentTrafficManagementSystem
 
+zj - WUT AIBD & WUT SAI
+
 智慧交通管理系统 (Intelligent Transportation Management System)
 
 一个基于 Vue 3 + FastAPI 的智能交通管理平台，支持交通态势监控、视频流管理、AI 智能分析、设备控制等功能。
+
+该项目有多个配套的开发板组合使用，不同开发板sdk不同，故开发板代码不列于此处；但有数据模拟器可以参考开发板通信实现
+
+上传代码仅作保存，不保证可以一键运行
 
 ## 📁 项目结构
 
